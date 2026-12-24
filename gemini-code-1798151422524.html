@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>TRE Mining Bot</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg-1: #120826;
+      --bg-2: #24104a;
+      --card: rgba(255, 255, 255, 0.08);
+      --card-light: #f6f2ff;
+      --gold-1: #ffe27a;
+      --gold-2: #f5a623;
+      --gold-3: #b86b00;
+      --text: #ffffff;
+      --muted: #cbbde8;
+      --green: #16c784;
+      --accent: #6c3ef4;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    body {
+      background: radial-gradient(circle at top, #3b197a 0%, var(--bg-1) 65%);
+      color: var(--text);
+      min-height: 100vh;
+      padding-bottom: 84px;
+    }
+    .app { max-width: 460px; margin: 0 auto; padding: 14px; }
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      background: rgba(18, 8, 38, 0.75); backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 215, 100, 0.25); border-radius: 16px;
+      padding: 10px 14px; margin-bottom: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .gold-coin {
+      width: 40px; height: 40px; border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, var(--gold-1), var(--gold-2) 60%, var(--gold-3));
+      display: grid; place-items: center; color: #2b1600; font-weight: 900; font-size: 13px;
+      box-shadow: 0 0 18px rgba(255, 196, 46, 0.55); border: 2px solid #fff0a8; flex-shrink: 0;
+    }
+    .pill {
+      background: rgba(255, 215, 100, 0.14); border: 1px solid rgba(255, 215, 100, 0.35);
+      color: var(--gold-1); padding: 6px 10px; border-radius: 999px; font-size: 12px; font-weight: 700;
+    }
+    .hero {
+      background: linear-gradient(135deg, #4f1fb8 0%, #240c54 55%, #13072b 100%);
+      border: 1px solid rgba(255, 215, 100, 0.35); border-radius: 22px; padding: 16px;
+      box-shadow: 0 14px 35px rgba(0, 0, 0, 0.45); margin-bottom: 12px;
+    }
+    .hero-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .hero-coin { width: 74px; height: 74px; font-size: 20px; }
+    .bal-box { text-align: right; }
+    .bal-label { font-size: 12px; color: var(--muted); }
+    .bal-tre { font-size: 26px; font-weight: 900; color: var(--gold-1); }
+    .bal-sub { font-size: 12px; color: #9df5c8; }
+    .btn-gold {
+      width: 100%; border: none; border-radius: 14px; padding: 13px 16px;
+      font-size: 15px; font-weight: 800; color: #241200; cursor: pointer;
+      background: linear-gradient(180deg, var(--gold-1), var(--gold-2));
+      box-shadow: 0 6px 20px rgba(245, 166, 35, 0.4); margin-top: 12px;
+    }
+    .btn-gold:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-purple {
+      border: none; border-radius: 12px; padding: 10px 14px; font-weight: 700; color: #fff; cursor: pointer;
+      background: linear-gradient(135deg, #7c4dff, #4c1fd4);
+    }
+    .card {
+      background: var(--card-light); color: #1a1030; border-radius: 18px; padding: 14px;
+      margin-bottom: 12px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+    }
+    .card-dark {
+      background: var(--card); color: var(--text); border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 18px; padding: 14px; margin-bottom: 12px;
+    }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .ticket {
+      background: #fff; color: #1a1030; border-radius: 16px; padding: 12px;
+      border: 2px solid rgba(245, 166, 35, 0.45); display: flex; flex-direction: column; justify-content: space-between; gap: 8px;
+    }
+    .ticket-badge {
+      display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 800;
+      background: #fff4cc; color: #8a4f00; padding: 4px 8px; border-radius: 999px; width: fit-content;
+    }
+    .wheel-wrap { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+    .wheel {
+      width: 220px; height: 220px; border-radius: 50%; position: relative;
+      border: 6px solid var(--gold-1); box-shadow: 0 0 28px rgba(255, 196, 46, 0.45);
+      background: conic-gradient(
+        #ff595e 0deg 60deg,
+        #ffca3a 60deg 120deg,
+        #8ac926 120deg 180deg,
+        #1982c4 180deg 240deg,
+        #6a4c93 240deg 300deg,
+        #ff924c 300deg 360deg
+      );
+      transition: transform 3.2s cubic-bezier(0.17, 0.67, 0.12, 0.99);
+      display: grid; place-items: center;
+    }
+    .wheel-center {
+      width: 64px; height: 64px; border-radius: 50%;
+      background: radial-gradient(circle, var(--gold-1), var(--gold-2));
+      color: #241200; font-weight: 900; display: grid; place-items: center; font-size: 13px;
+      border: 3px solid #fff; z-index: 2;
+    }
+    .input, select {
+      width: 100%; padding: 11px 12px; border-radius: 12px; border: 1px solid #d5c7f5;
+      background: #fff; color: #1a1030; font-weight: 600; margin-top: 6px;
+    }
+    .lb-item {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,0.06); margin-top: 8px;
+    }
+    .nav {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: #170933; border-top: 1px solid rgba(255, 215, 100, 0.25);
+      display: grid; grid-template-columns: repeat(5, 1fr); padding: 6px 4px; z-index: 20;
+    }
+    .nav button {
+      background: none; border: none; color: var(--muted); padding: 6px 2px;
+      border-radius: 12px; font-size: 11px; font-weight: 700; cursor: pointer;
+    }
+    .nav button.active { background: rgba(255, 215, 100, 0.16); color: var(--gold-1); }
+    .toast {
+      position: fixed; top: 16px; left: 50%; transform: translateX(-50%);
+      background: #13072b; color: var(--gold-1); border: 1px solid var(--gold-1);
+      padding: 10px 16px; border-radius: 999px; font-size: 13px; font-weight: 700;
+      z-index: 50; display: none; box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+    }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div id="toast" class="toast"></div>
+  <div class="app">
+    <div class="topbar">
+      <div class="brand">
+        <div class="gold-coin">TRE</div>
+        <div>
+          <div style="font-weight:800;font-size:15px;">TRE Mining Bot</div>
+          <div style="font-size:11px;color:var(--muted);">1 TRE = 4 BDT • Gold Season</div>
+        </div>
+      </div>
+      <div class="pill" id="usdPill">$1.00 USD</div>
+    </div>
+
+    <!-- HOME -->
+    <section id="tab-home">
+      <div class="hero">
+        <div class="hero-top">
+          <div class="gold-coin hero-coin">TRE</div>
+          <div class="bal-box">
+            <div class="bal-label">Your Mining Balance</div>
+            <div class="bal-tre" id="homeTre">0.00 TRE</div>
+            <div class="bal-sub" id="homeUsdBDT">≈ $0.00 USD • 0 BDT</div>
+          </div>
+        </div>
+        <div style="margin-top:12px;display:flex;justify-content:space-between;font-size:12px;color:var(--muted);">
+          <span>Active Ticket: <strong id="activeTicketName" style="color:#fff;">None (Use $1 Bonus)</strong></span>
+          <span id="timerText">24h Cycle Ready</span>
+        </div>
+        <button class="btn-gold" id="claimBtn" onclick="claimMining()">Claim 24h TRE Reward</button>
+      </div>
+
+      <div class="card">
+        <div class="row">
+          <div>
+            <div style="font-size:12px;color:#5d4b82;font-weight:700;">Pending 24h Profit</div>
+            <div id="pendingProfit" style="font-size:24px;font-weight:900;color:#c97a00;">0.00 TRE</div>
+          </div>
+          <button class="btn-purple" onclick="switchTab('nodes')">Buy Ticket</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row">
+          <div>
+            <div style="font-weight:800;font-size:15px;">Spin to Win (6 TRE Slots)</div>
+            <div style="font-size:12px;color:#5d4b82;">Spins Left: <strong id="homeSpins">0</strong></div>
+          </div>
+          <button class="btn-gold" style="width:auto;margin:0;padding:10px 14px;" onclick="switchTab('rewards')">Open Spin</button>
+        </div>
+      </div>
+
+      <div class="card-dark">
+        <div class="row">
+          <div>
+            <div style="font-size:12px;color:var(--muted);">TRE Live Price</div>
+            <div style="font-size:20px;font-weight:900;color:var(--gold-1);">4 BDT <span style="font-size:12px;color:#9df5c8;">(≈ $0.034 USD)</span></div>
+          </div>
+          <button class="btn-purple" onclick="switchTab('profile')">Swap USD</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- NODES / TICKETS -->
+    <section id="tab-nodes" class="hidden">
+      <div class="card-dark">
+        <div style="font-weight:800;font-size:16px;">TRE Mining Tickets (24h Cycle)</div>
+        <div style="font-size:12px;color:var(--muted);margin-top:4px;">
+          প্রথম $1 বোনাস দিয়ে Starter Ticket কিনুন। টিকিট কিনলে স্পিন বোনাস: 1st = +1, 2nd = +2, 3rd+ = +4 Spin।
+        </div>
+      </div>
+      <div class="grid-2" id="ticketGrid"></div>
+    </section>
+
+    <!-- TEAM / LEADERBOARD -->
+    <section id="tab-team" class="hidden">
+      <div class="card-dark">
+        <div style="font-weight:800;font-size:16px;">Referral Tiers & Invite</div>
+        <div style="font-size:12px;color:var(--muted);margin-top:4px;">
+          Tier 1: 5% • Tier 2: 2% • Tier 3: 1% — প্রতি ইনভাইটে +1 Spin
+        </div>
+        <button class="btn-gold" onclick="simulateInvite()">Simulate Friend Invite (+1 Spin & Tier Bonus)</button>
+      </div>
+
+      <div class="card-dark">
+        <div style="font-weight:800;font-size:15px;">USD Leaderboard</div>
+        <div id="leaderboardList"></div>
+      </div>
+    </section>
+
+    <!-- REWARDS / SPIN -->
+    <section id="tab-rewards" class="hidden">
+      <div class="card-dark wheel-wrap">
+        <div style="font-weight:800;font-size:17px;">TRE Spin Wheel</div>
+        <div style="font-size:12px;color:var(--muted);">Slots: 1, 2, 10, 50, 75, 300 TRE</div>
+        <div class="wheel" id="wheel">
+          <div class="wheel-center">TRE</div>
+        </div>
+        <div style="font-size:13px;">Available Spins: <strong id="spinCount" style="color:var(--gold-1);">0</strong></div>
+        <button class="btn-gold" id="spinBtn" onclick="spinWheel()">Spin Now</button>
+      </div>
+    </section>
+
+    <!-- PROFILE / SWAP -->
+    <section id="tab-profile" class="hidden">
+      <div class="card">
+        <div style="font-weight:800;font-size:16px;">Swap TRE ↔ USD</div>
+        <label style="font-size:12px;display:block;margin-top:10px;">TRE Amount (1 TRE = 4 BDT ≈ $0.034)</label>
+        <input class="input" id="swapTreInput" type="number" min="1" placeholder="e.g. 10" oninput="previewSwap()" />
+        <div id="swapPreview" style="font-size:12px;color:#5d4b82;margin-top:6px;">Receive: $0.00 USD</div>
+        <button class="btn-gold" onclick="swapTreToUsd()">Swap TRE to USD</button>
+      </div>
+
+      <div class="card-dark">
+        <div style="font-weight:800;font-size:15px;">Account Summary</div>
+        <div style="font-size:13px;margin-top:8px;line-height:1.7;" id="profileStats"></div>
+        <button class="btn-purple" style="margin-top:12px;width:100%;" onclick="resetDemo()">Reset Demo Data</button>
+      </div>
+    </section>
+  </div>
+
+  <nav class="nav">
+    <button class="active" data-tab="home" onclick="switchTab('home')">Home</button>
+    <button data-tab="nodes" onclick="switchTab('nodes')">Nodes</button>
+    <button data-tab="team" onclick="switchTab('team')">Team</button>
+    <button data-tab="rewards" onclick="switchTab('rewards')">Rewards</button>
+    <button data-tab="profile" onclick="switchTab('profile')">Profile</button>
+  </nav>
+
+  <script>
+    const BDT_PER_TRE = 4;
+    const USD_PER_BDT = 0.0085; // Demo rate
+    const SPIN_SLOTS = [1, 2, 10, 50, 75, 300];
+
+    const TICKETS = [
+      { id: 1, name: "Starter Ticket", priceUsd: 1, dailyBDT: 4, dailyTre: 1, spinBonus: 1 },
+      { id: 2, name: "Bronze Ticket", priceUsd: 3, dailyBDT: 8, dailyTre: 2, spinBonus: 2 },
+      { id: 3, name: "Silver Ticket", priceUsd: 10, dailyBDT: 40, dailyTre: 10, spinBonus: 4 },
+      { id: 4, name: "Gold Ticket", priceUsd: 25, dailyBDT: 150, dailyTre: 37.5, spinBonus: 4 },
+      { id: 5, name: "Platinum Ticket", priceUsd: 50, dailyBDT: 350, dailyTre: 87.5, spinBonus: 4 },
+      { id: 6, name: "Diamond Ticket", priceUsd: 100, dailyBDT: 700, dailyTre: 175, spinBonus: 4 },
+      { id: 7, name: "VIP Ticket", priceUsd: 500, dailyBDT: 30000, dailyTre: 7500, spinBonus: 4 }
+    ];
+
+    const CYCLE_MS = 24 * 60 * 60 * 1000;
+    const STORAGE_KEY = "tre_mining_state_v1";
+
+    const defaultState = () => ({
+      usd: 1.00, // প্রথম বোনাস $1
+      tre: 0,
+      spins: 0,
+      ticketsBought: 0,
+      activeTicketId: null,
+      lastClaimAt: null,
+      invites: 0,
+      tierEarningsUsd: 0,
+      wheelDeg: 0
+    });
+
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? { ...defaultState(), ...JSON.parse(raw) } : defaultState();
+      } catch {
+        return defaultState();
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function toast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.style.display = "block";
+      clearTimeout(window._t);
+      window._t = setTimeout(() => (el.style.display = "none"), 2600);
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll("section").forEach(s => s.classList.add("hidden"));
+      document.getElementById("tab-" + tab).classList.remove("hidden");
+      document.querySelectorAll(".nav button").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+      render();
+    }
+
+    function getActiveTicket() {
+      return TICKETS.find(t => t.id === state.activeTicketId) || null;
+    }
+
+    function canClaim() {
+      if (!getActiveTicket()) return false;
+      if (!state.lastClaimAt) return true;
+      return Date.now() - state.lastClaimAt >= CYCLE_MS;
+    }
+
+    function claimMining() {
+      const ticket = getActiveTicket();
+      if (!ticket) return toast("আগে $1 বোনাস দিয়ে Starter Ticket কিনুন!");
+      if (!canClaim()) return toast("২৪ ঘণ্টা পূর্ণ হয়নি!");
+      state.tre += ticket.dailyTre;
+      state.lastClaimAt = Date.now();
+      saveState();
+      toast(`+${ticket.dailyTre} TRE (≈ ${ticket.dailyBDT} BDT) Claimed!`);
+      render();
+    }
+
+    function buyTicket(id) {
+      const t = TICKETS.find(x => x.id === id);
+      if (!t) return;
+      if (state.usd < t.priceUsd) return toast(`পর্যাপ্ত USD নেই (দরকার $${t.priceUsd})`);
+      state.usd -= t.priceUsd;
+      state.activeTicketId = t.id;
+      if (!state.lastClaimAt) state.lastClaimAt = Date.now() - CYCLE_MS;
+
+      state.ticketsBought += 1;
+      const bonusSpins = state.ticketsBought === 1 ? 1 : state.ticketsBought === 2 ? 2 : 4;
+      state.spins += bonusSpins;
+      saveState();
+      toast(`${t.name} কেনা হয়েছে! +${bonusSpins} Spin বোনাস`);
+      render();
+    }
+
+    function simulateInvite() {
+      state.invites += 1;
+      state.spins += 1;
+      const commission = 0.05; // Tier 1 demo bonus
+      state.usd += commission;
+      state.tierEarningsUsd += commission;
+      saveState();
+      toast("নতুন ইনভাইট যুক্ত হয়েছে! +1 Spin ও Tier বোনাস");
+      render();
+    }
+
+    function spinWheel() {
+      if (state.spins <= 0) return toast("কোনো Spin অবশিষ্ট নেই!");
+      state.spins -= 1;
+      const idx = Math.floor(Math.random() * SPIN_SLOTS.length);
+      const reward = SPIN_SLOTS[idx];
+      const sliceDeg = 360 / SPIN_SLOTS.length;
+      const targetAngle = 360 - (idx * sliceDeg + sliceDeg / 2);
+      state.wheelDeg += 360 * 5 + targetAngle;
+      document.getElementById("wheel").style.transform = `rotate(${state.wheelDeg}deg)`;
+      document.getElementById("spinBtn").disabled = true;
+
+      setTimeout(() => {
+        state.tre += reward;
+        saveState();
+        document.getElementById("spinBtn").disabled = false;
+        toast(`অভিনন্দন! স্পিনে +${reward} TRE পেয়েছেন`);
+        render();
+      }, 3250);
+    }
+
+    function previewSwap() {
+      const amt = parseFloat(document.getElementById("swapTreInput").value || "0");
+      const usd = amt * BDT_PER_TRE * USD_PER_BDT;
+      document.getElementById("swapPreview").textContent = `Receive: $${usd.toFixed(4)} USD (${(amt * BDT_PER_TRE).toFixed(0)} BDT)`;
+    }
+
+    function swapTreToUsd() {
+      const amt = parseFloat(document.getElementById("swapTreInput").value || "0");
+      if (!amt || amt <= 0 || amt > state.tre) return toast("সঠিক TRE পরিমাণ লিখুন!");
+      const usd = amt * BDT_PER_TRE * USD_PER_BDT;
+      state.tre -= amt;
+      state.usd += usd;
+      saveState();
+      document.getElementById("swapTreInput").value = "";
+      previewSwap();
+      toast(`Swap সফল! +$${usd.toFixed(4)} USD`);
+      render();
+    }
+
+    function resetDemo() {
+      state = defaultState();
+      saveState();
+      toast("ডেমো ডাটা রিসেট হয়েছে ($1 বোনাস)");
+      render();
+    }
+
+    function renderTickets() {
+      const grid = document.getElementById("ticketGrid");
+      grid.innerHTML = TICKETS.map(t => {
+        const active = state.activeTicketId === t.id;
+        return `
+          <div class="ticket">
+            <div>
+              <div class="ticket-badge">🪙 TRE Gold</div>
+              <div style="font-weight:900;font-size:15px;margin-top:6px;">${t.name}</div>
+              <div style="font-size:12px;color:#4a3b6b;margin-top:4px;">
+                24h: <strong>${t.dailyTre} TRE</strong> (~${t.dailyBDT} BDT)
+              </div>
+            </div>
+            <button class="btn-gold" style="margin-top:6px;padding:9px;" onclick="buyTicket(${t.id})">
+              ${active ? "Active • Buy Again" : "Buy $" + t.priceUsd}
+            </button>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderLeaderboard() {
+      const userName = Telegram?.WebApp?.initDataUnsafe?.user?.first_name || "You (TRE)";
+      const rows = [
+        { name: "CryptoKing", usd: 148.50 },
+        { name: "GoldMiner_BD", usd: 92.20 },
+        { name: userName, usd: state.usd },
+        { name: "NodeMaster", usd: 14.80 }
+      ].sort((a, b) => b.usd - a.usd);
+
+      document.getElementById("leaderboardList").innerHTML = rows.map((r, i) => `
+        <div class="lb-item">
+          <div><strong>#${i + 1}</strong> ${r.name}</div>
+          <div style="color:var(--gold-1);font-weight:800;">$${r.usd.toFixed(2)}</div>
+        </div>
+      `).join("");
+    }
+
+    function render() {
+      const bdt = state.tre * BDT_PER_TRE;
+      const treUsd = bdt * USD_PER_BDT;
+      document.getElementById("usdPill").textContent = `$${state.usd.toFixed(2)} USD`;
+      document.getElementById("homeTre").textContent = `${state.tre.toFixed(2)} TRE`;
+      document.getElementById("homeUsdBDT").textContent = `≈ $${treUsd.toFixed(3)} USD • ${bdt.toFixed(0)} BDT`;
+
+      const ticket = getActiveTicket();
+      document.getElementById("activeTicketName").textContent = ticket ? ticket.name : "None (Use $1 Bonus)";
+      document.getElementById("pendingProfit").textContent = ticket ? `${ticket.dailyTre} TRE (~${ticket.dailyBDT} BDT)` : "0.00 TRE";
+
+      const claimBtn = document.getElementById("claimBtn");
+      if (!ticket) {
+        claimBtn.disabled = true;
+        claimBtn.textContent = "Buy $1 Starter Ticket to Claim";
+        document.getElementById("timerText").textContent = "Bonus Ready: $1.00";
+      } else if (canClaim()) {
+        claimBtn.disabled = false;
+        claimBtn.textContent = `Claim ${ticket.dailyTre} TRE Now`;
+        document.getElementById("timerText").textContent = "24h Cycle Ready";
+      } else {
+        const left = Math.max(0, CYCLE_MS - (Date.now() - state.lastClaimAt));
+        const h = Math.floor(left / 3600000);
+        const m = Math.floor((left % 3600000) / 60000);
+        claimBtn.disabled = true;
+        claimBtn.textContent = `Next Claim in ${h}h ${m}m`;
+        document.getElementById("timerText").textContent = `${h}h ${m}m left`;
+      }
+
+      document.getElementById("homeSpins").textContent = state.spins;
+      document.getElementById("spinCount").textContent = state.spins;
+      document.getElementById("profileStats").innerHTML = `
+        USD Balance: <strong>$${state.usd.toFixed(4)}</strong><br/>
+        TRE Balance: <strong>${state.tre.toFixed(2)} TRE</strong> (${bdt.toFixed(0)} BDT)<br/>
+        Tickets Bought: <strong>${state.ticketsBought}</strong><br/>
+        Invites: <strong>${state.invites}</strong> (Tier Earnings: $${state.tierEarningsUsd.toFixed(2)})
+      `;
+      renderTickets();
+      renderLeaderboard();
+    }
+
+    try { Telegram?.WebApp?.ready(); Telegram?.WebApp?.expand(); } catch {}
+    render();
+    setInterval(render, 30000);
+  </script>
+</body>
+</html>
